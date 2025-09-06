@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Graham 25</title>
+  <style>
+    body {font-family:Inter,system-ui,Roboto,Arial;margin:0;background:#f6f7fb;color:#111}
+    header {padding:18px 20px;background:linear-gradient(90deg,#fff,#f3f7ff);border-bottom:1px solid rgba(0,0,0,.03)}
+    .container {max-width:920px;margin:26px auto;padding:0 16px}
+    h1 {margin:0}
+    .controls {display:flex;gap:12px;align-items:center;margin-top:12px}
+    .grid {display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+    .quote {background:#fff;padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(12,24,60,.06)}
+    .meta-line {display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    button {background:#0b5cff;border:none;color:#fff;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .reset {background:transparent;border:1px solid rgba(11,92,255,.12);color:#0b5cff;padding:6px 10px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header><h1>Graham 25</h1></header>
+
+  <div class="container">
+    <!-- Contatore totale voti -->
+    <div id="total-votes" style="margin-bottom:12px;font-weight:bold;">Totale voti: 0</div>
+
+    <div class="controls">
+      <input id="new-quote" placeholder="Scrivi una nuova citazione..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd" />
+      <button id="add-quote">Aggiungi</button>
+      <button id="reset-btn" class="reset">Reset</button>
+    </div>
+
+    <div id="quotes" class="grid" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const STORAGE_QUOTES = 'g25_quotes_v1';
+    const STORAGE_VOTES  = 'g25_votes_v1';
+
+    const defaultQuotes = [
+      "It's better to make something people want than to make people want something.",
+      "The best ideas look initially like bad ideas.",
+      "If you can't figure out what kind of work you like, at least figure out what you don't.",
+      "You haven’t really started working on a problem until you’ve tried to write code for it.",
+      "The most powerful motivator is not money or success, but curiosity."
+    ];
+
+    // carica o inizializza
+    const storedQuotes = localStorage.getItem(STORAGE_QUOTES);
+    const quotes = storedQuotes ? JSON.parse(storedQuotes) : defaultQuotes.slice();
+
+    const storedVotes = localStorage.getItem(STORAGE_VOTES);
+    const votes = storedVotes ? JSON.parse(storedVotes) : Array(quotes.length).fill(0);
+
+    const container = document.getElementById('quotes');
+    const input = document.getElementById('new-quote');
+    const addBtn = document.getElementById('add-quote');
+    const resetBtn = document.getElementById('reset-btn');
+    const totalVotesEl = document.getElementById('total-votes');
+
+    function saveAll() {
+      localStorage.setItem(STORAGE_QUOTES, JSON.stringify(quotes));
+      localStorage.setItem(STORAGE_VOTES, JSON.stringify(votes));
+    }
+
+    function render() {
+      container.innerHTML = '';
+
+      // Calcola totale voti
+      const totalVotes = votes.reduce((sum, v) => sum + (v || 0), 0);
+      totalVotesEl.textContent = `Totale voti: ${totalVotes}`;
+
+      const list = quotes.map((t,i)=>({text:t, votes: votes[i]||0, index:i}));
+      list.sort((a,b) => b.votes - a.votes);
+
+      list.forEach(q => {
+        const el = document.createElement('div'); 
+        el.className = 'quote';
+
+        const p = document.createElement('p'); 
+        p.textContent = q.text;
+
+        const meta = document.createElement('div'); 
+        meta.className = 'meta-line';
+
+        const count = document.createElement('div'); 
+        count.textContent = `Voti: ${q.votes}`;
+
+        const voteBtn = document.createElement('button'); 
+        voteBtn.textContent = 'Vota ❤️';
+        voteBtn.addEventListener('click', () => {
+          votes[q.index] = (votes[q.index]||0) + 1;
+          saveAll();
+          render(); // aggiorna lista e totale voti
+        });
+
+        meta.appendChild(count); 
+        meta.appendChild(voteBtn);
+
+        el.appendChild(p); 
+        el.appendChild(meta);
+
+        container.appendChild(el);
+      });
+    }
+
+    // Aggiungi nuova citazione
+    addBtn.addEventListener('click', () => {
+      const val = input.value.trim();
+      if (!val) return alert('Scrivi una citazione');
+      quotes.push(val);
+      votes.push(0);
+      input.value = '';
+      saveAll();
+      render();
+    });
+
+    // Reset dati locali
+    resetBtn.addEventListener('click', () => {
+      if (!confirm('Reset demo (dati locali)?')) return;
+      localStorage.removeItem(STORAGE_QUOTES);
+      localStorage.removeItem(STORAGE_VOTES);
+      location.reload();
+    });
+
+    render();
+  </script>
+</body>
+</html>
